@@ -526,13 +526,13 @@ function initHomeCategoryDrag() {
     // INIZIO GESTO
     grid.addEventListener("pointerdown", event => {
 
-        const handle = event.target.closest(".category-drag-handle");
+        const handle = event.target.closest(".category-drag-indicator");
 
         if (!handle) return;
 
         const card = handle.closest(".category-card");
 
-        if (!card) return;
+        if (!card || !grid.contains(card)) return;
 
         // Evita il clic automatico del browser.
         event.preventDefault();
@@ -617,10 +617,7 @@ function initHomeCategoryDrag() {
 
 
         // Se non è stato trascinato, apre la categoria.
-        if (!state.moved) {
-
-            openCategory(state.card.dataset.categoryId);
-
+        if (!state.moved) { 
             return;
         }
 
