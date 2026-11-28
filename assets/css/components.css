@@ -667,15 +667,34 @@
 }
 
 /* Indicatore di trascinamento */
-.category-drag-indicator {
+.category-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.category-card-footer .category-count {
+    margin: 0;
+    margin-right: auto;
+}
+
+.category-card-footer .category-drag-indicator {
     position: absolute;
-    top: 10px;
     right: 12px;
-    font-size: 21px;
+    bottom: 10px;
+    top: auto;
+    transform: none;
+    font-size: 23px;
     line-height: 1;
-    color: rgba(0, 0, 0, 0.35);
+    color: rgba(0, 0, 0, 0.4);
     letter-spacing: -3px;
     pointer-events: none;
+}
+
+.category-grid-home .category-card {
+    position: relative;
 }
 
 /* Scheda durante il trascinamento */
@@ -686,3 +705,4 @@
     z-index: 20;
     cursor: grabbing;
 }
+

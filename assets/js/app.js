@@ -431,13 +431,15 @@ function renderHome() {
                 data-category-id="${escapeHTML(category.id)}"
                 onclick="handleHomeCategoryClick('${category.id}')"
             >
-                <span class="category-count">
-                    ${pendingItems}
-                </span>
+                <div class="category-card-footer">
+                    <span class="category-count">
+                        ${pendingItems}
+                    </span>
 
-                <span class="category-drag-indicator" aria-hidden="true">
-                    ⠿
-                </span>
+                    <span class="category-drag-indicator" aria-hidden="true">
+                        ⠿
+                    </span>
+                </div>
 
                 <span class="category-emoji category-drag-handle">
                     ${escapeHTML(category.icon)}
