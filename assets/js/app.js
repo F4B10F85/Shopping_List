@@ -444,7 +444,7 @@ function renderHome() {
                         categoryManagementMode
                             ? `
                                 <span class="category-drag-indicator" aria-hidden="true">
-                                    ⠿
+                                    ⠿ Sposta
                                 </span>
                             `
                             : ""
@@ -473,7 +473,7 @@ function renderHome() {
                                 class="category-delete-button"
                                 onclick="handleCategoryDeleteClick(event, '${category.id}')"
                             >
-                                × Elimina categoria
+                                × Elimina
                             </span>
                         `
                         : ""
