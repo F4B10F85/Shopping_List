@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#f7f4ec">
+    <meta name="description" content="La tua lista della spesa, semplice e condivisa.">
+
+    <title>Shopping List</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="assets/images/icon.png">
+
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/layout.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/main.css">
+</head>
+
+<body>
+    <div class="app-shell">
+
+        <header class="app-header">
+            <div>
+                <p class="header-eyebrow">LA TUA ORGANIZZAZIONE</p>
+                <h1>Shopping<span>List.</span></h1>
+            </div>
+
+            <button class="avatar-button" id="groupButton" aria-label="Gruppo">
+                <span>SL</span>
+            </button>
+        </header>
+
+        <main id="app">
+            <!-- Il contenuto viene generato da JavaScript -->
+        </main>
+
+        <nav class="bottom-nav">
+            <button class="nav-button active" data-page="home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </button>
+
+            <button class="nav-button" data-page="lists">
+                <span class="nav-icon">☷</span>
+                <span>Liste</span>
+            </button>
+
+            <button class="nav-button" data-page="archive">
+                <span class="nav-icon">▤</span>
+                <span>Archivio</span>
+            </button>
+
+            <button class="nav-button" data-page="group">
+                <span class="nav-icon">♧</span>
+                <span>Gruppo</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <div id="modalContainer"></div>
+
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/router.js"></script>
+    <script src="assets/js/app.js"></script>
+</body>
+</html>

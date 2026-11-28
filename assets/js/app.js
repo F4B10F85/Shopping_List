@@ -1,0 +1,910 @@
+
+/* =========================================================
+   SHOPPING LIST
+   Applicazione principale
+========================================================= */
+
+
+/* ---------------------------------------------------------
+   1. DATI INIZIALI
+--------------------------------------------------------- */
+
+const defaultCategories = [
+    {
+        id: "supermercato",
+        name: "Supermercato",
+        icon: "🛒",
+        color: "yellow"
+    },
+    {
+        id: "elettronica",
+        name: "Elettronica",
+        icon: "🔌",
+        color: "blue"
+    },
+    {
+        id: "pescivendolo",
+        name: "Pescivendolo",
+        icon: "🐟",
+        color: "pink"
+    },
+    {
+        id: "farmacia",
+        name: "Farmacia",
+        icon: "🌿",
+        color: "green"
+    },
+    {
+        id: "casa",
+        name: "Casa",
+        icon: "🏡",
+        color: "purple"
+    },
+    {
+        id: "altro",
+        name: "Altro",
+        icon: "✦",
+        color: "orange"
+    }
+];
+
+const initialData = {
+    categories: defaultCategories,
+
+    items: [],
+
+    archive: [],
+
+    selectedCategory: null
+};
+
+
+/* ---------------------------------------------------------
+   2. STATO APPLICAZIONE
+--------------------------------------------------------- */
+
+let appData = loadData() || structuredClone(initialData);
+
+let selectedCategoryId = null;
+
+
+/* ---------------------------------------------------------
+   3. SALVATAGGIO
+--------------------------------------------------------- */
+
+function persistData() {
+    saveData(appData);
+}
+
+
+/* ---------------------------------------------------------
+   4. FUNZIONI CATEGORIE
+--------------------------------------------------------- */
+
+function getCategory(categoryId) {
+    return appData.categories.find(category => {
+        return category.id === categoryId;
+    });
+}
+
+function getCategoryItems(categoryId) {
+    return appData.items.filter(item => {
+        return item.categoryId === categoryId;
+    });
+}
+
+function getPendingItems(categoryId) {
+    return getCategoryItems(categoryId).filter(item => {
+        return !item.purchased;
+    });
+}
+
+function getPurchasedItems(categoryId) {
+    return getCategoryItems(categoryId).filter(item => {
+        return item.purchased;
+    });
+}
+
+function getTotalPendingItems() {
+    return appData.items.filter(item => {
+        return !item.purchased;
+    }).length;
+}
+
+
+/* ---------------------------------------------------------
+   5. GESTIONE PRODOTTI
+--------------------------------------------------------- */
+
+function addItem(categoryId, name, quantityNote) {
+    const cleanName = name.trim();
+
+    if (!cleanName) {
+        alert("Inserisci il nome del prodotto.");
+        return;
+    }
+
+    const newItem = {
+        id: createId(),
+        categoryId: categoryId,
+        name: cleanName,
+        quantityNote: quantityNote.trim(),
+        purchased: false,
+        createdAt: new Date().toISOString()
+    };
+
+    appData.items.push(newItem);
+
+    persistData();
+    renderApp();
+}
+
+function togglePurchased(itemId) {
+    const item = appData.items.find(item => {
+        return item.id === itemId;
+    });
+
+    if (!item) {
+        return;
+    }
+
+    item.purchased = !item.purchased;
+
+    persistData();
+    renderApp();
+}
+
+function deleteItem(itemId) {
+    const confirmed = confirm("Vuoi eliminare questo prodotto?");
+
+    if (!confirmed) {
+        return;
+    }
+
+    appData.items = appData.items.filter(item => {
+        return item.id !== itemId;
+    });
+
+    persistData();
+    renderApp();
+}
+
+function clearPurchasedItems(categoryId) {
+    const purchasedItems = getPurchasedItems(categoryId);
+
+    if (purchasedItems.length === 0) {
+        return;
+    }
+
+    const confirmed = confirm(
+        "Vuoi eliminare tutti i prodotti nel carrello?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    appData.items = appData.items.filter(item => {
+        return !(
+            item.categoryId === categoryId &&
+            item.purchased
+        );
+    });
+
+    persistData();
+    renderApp();
+}
+
+
+/* ---------------------------------------------------------
+   6. ARCHIVIO
+--------------------------------------------------------- */
+
+function completeShoppingSession(categoryId) {
+    const category = getCategory(categoryId);
+
+    if (!category) {
+        return;
+    }
+
+    const categoryItems = getCategoryItems(categoryId);
+
+    if (categoryItems.length === 0) {
+        alert("Questa lista è vuota.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Vuoi completare la spesa e archiviare questa lista?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const archiveEntry = {
+        id: createId(),
+        categoryName: category.name,
+        categoryIcon: category.icon,
+        completedAt: new Date().toISOString(),
+        items: categoryItems.map(item => ({
+            name: item.name,
+            quantityNote: item.quantityNote,
+            purchased: item.purchased
+        }))
+    };
+
+    appData.archive.unshift(archiveEntry);
+
+    appData.items = appData.items.filter(item => {
+        return item.categoryId !== categoryId;
+    });
+
+    persistData();
+    Router.navigate("archive");
+}
+
+function restoreArchiveEntry(archiveId) {
+    const entry = appData.archive.find(item => {
+        return item.id === archiveId;
+    });
+
+    if (!entry) {
+        return;
+    }
+
+    const category = appData.categories.find(item => {
+        return item.name === entry.categoryName;
+    });
+
+    if (!category) {
+        alert("La categoria originale non esiste più.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Vuoi ripristinare i prodotti di questa lista?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    entry.items.forEach(item => {
+        appData.items.push({
+            id: createId(),
+            categoryId: category.id,
+            name: item.name,
+            quantityNote: item.quantityNote,
+            purchased: item.purchased,
+            createdAt: new Date().toISOString()
+        });
+    });
+
+    appData.archive = appData.archive.filter(item => {
+        return item.id !== archiveId;
+    });
+
+    persistData();
+    Router.navigate("lists");
+    openCategory(category.id);
+}
+
+
+/* ---------------------------------------------------------
+   7. COMPONENTI HTML
+--------------------------------------------------------- */
+
+function renderItem(item) {
+    const purchasedClass = item.purchased ? "purchased" : "";
+    const checkedClass = item.purchased ? "checked" : "";
+    const checkSymbol = item.purchased ? "✓" : "";
+
+    return `
+        <div class="item-card ${purchasedClass}">
+
+            <button
+                class="item-check ${checkedClass}"
+                onclick="togglePurchased('${item.id}')"
+                aria-label="Sposta nel carrello o ripristina"
+            >
+                ${checkSymbol}
+            </button>
+
+            <div class="item-content">
+                <div class="item-name">
+                    ${escapeHTML(item.name)}
+                </div>
+
+                ${
+                    item.quantityNote
+                        ? `
+                            <div class="item-note">
+                                ${escapeHTML(item.quantityNote)}
+                            </div>
+                        `
+                        : ""
+                }
+            </div>
+
+            <button
+                class="item-delete"
+                onclick="deleteItem('${item.id}')"
+                aria-label="Elimina prodotto"
+            >
+                ×
+            </button>
+
+        </div>
+    `;
+}
+
+function renderEmptyState(title, description) {
+    return `
+        <div class="empty-state">
+            <strong>${escapeHTML(title)}</strong>
+            ${escapeHTML(description)}
+        </div>
+    `;
+}
+
+
+/* ---------------------------------------------------------
+   8. HOME
+--------------------------------------------------------- */
+
+function renderHome() {
+    const pendingCount = getTotalPendingItems();
+
+    const categoryCards = appData.categories.map(category => {
+        const pendingItems = getPendingItems(category.id).length;
+
+        return `
+            <button
+                class="category-card category-${escapeHTML(category.color)}"
+                onclick="openCategory('${category.id}')"
+            >
+                <span class="category-count">
+                    ${pendingItems}
+                </span>
+
+                <span class="category-emoji">
+                    ${escapeHTML(category.icon)}
+                </span>
+
+                <h3>${escapeHTML(category.name)}</h3>
+
+                <p>
+                    ${
+                        pendingItems === 1
+                            ? "1 prodotto da acquistare"
+                            : `${pendingItems} prodotti da acquistare`
+                    }
+                </p>
+            </button>
+        `;
+    }).join("");
+
+    return `
+        <section class="welcome-card">
+            <p>BENTORNATO</p>
+
+            <h2>Organizziamo la spesa.</h2>
+
+            <p class="welcome-summary">
+                Hai ${pendingCount} prodotti ancora da acquistare.
+            </p>
+        </section>
+
+        <div class="section-heading">
+            <div>
+                <h2>Le tue categorie</h2>
+                <p>Scegli dove aggiungere i prodotti.</p>
+            </div>
+
+            <button
+                class="text-button"
+                onclick="showAddCategoryModal()"
+            >
+                + Categoria
+            </button>
+        </div>
+
+        <div class="category-grid">
+            ${categoryCards}
+        </div>
+    `;
+}
+
+
+/* ---------------------------------------------------------
+   9. LISTE
+--------------------------------------------------------- */
+
+function renderLists() {
+    const categoryCards = appData.categories.map(category => {
+        const pendingItems = getPendingItems(category.id).length;
+        const purchasedItems = getPurchasedItems(category.id).length;
+
+        return `
+            <button
+                class="category-card category-${escapeHTML(category.color)}"
+                onclick="openCategory('${category.id}')"
+            >
+                <span class="category-count">
+                    ${pendingItems}
+                </span>
+
+                <span class="category-emoji">
+                    ${escapeHTML(category.icon)}
+                </span>
+
+                <h3>${escapeHTML(category.name)}</h3>
+
+                <p>
+                    ${pendingItems} da acquistare
+                    · ${purchasedItems} nel carrello
+                </p>
+            </button>
+        `;
+    }).join("");
+
+    return `
+        <div class="section-heading">
+            <div>
+                <h2>Tutte le liste</h2>
+                <p>Le tue categorie di acquisto.</p>
+            </div>
+
+            <button
+                class="text-button"
+                onclick="showAddCategoryModal()"
+            >
+                + Categoria
+            </button>
+        </div>
+
+        <div class="category-grid">
+            ${categoryCards}
+        </div>
+    `;
+}
+
+
+/* ---------------------------------------------------------
+   10. DETTAGLIO CATEGORIA
+--------------------------------------------------------- */
+
+function openCategory(categoryId) {
+    selectedCategoryId = categoryId;
+    Router.currentPage = "category";
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    renderApp();
+}
+
+function renderCategory() {
+    const category = getCategory(selectedCategoryId);
+
+    if (!category) {
+        return renderLists();
+    }
+
+    const pendingItems = getPendingItems(category.id);
+    const purchasedItems = getPurchasedItems(category.id);
+
+    const pendingHTML = pendingItems.length
+        ? pendingItems.map(renderItem).join("")
+        : renderEmptyState(
+            "Nessun prodotto da acquistare",
+            "Aggiungi qui quello che ti serve."
+        );
+
+    const purchasedHTML = purchasedItems.length
+        ? purchasedItems.map(renderItem).join("")
+        : renderEmptyState(
+            "Carrello vuoto",
+            "I prodotti acquistati compariranno qui."
+        );
+
+    return `
+        <button class="back-button" onclick="Router.navigate('lists')">
+            ← Torna alle liste
+        </button>
+
+        <h2 class="list-title">
+            ${escapeHTML(category.icon)}
+            ${escapeHTML(category.name)}
+        </h2>
+
+        <p class="list-subtitle">
+            ${pendingItems.length} prodotti da acquistare
+            · ${purchasedItems.length} nel carrello
+        </p>
+
+        <form
+            class="add-item-card"
+            onsubmit="handleAddItem(event)"
+        >
+            <input
+                type="text"
+                id="newItemName"
+                placeholder="Cosa dobbiamo comprare?"
+                maxlength="100"
+                required
+            >
+
+            <input
+                type="text"
+                id="newItemNote"
+                placeholder="Nota facoltativa: 350 gr minimo, confezione grande..."
+                maxlength="150"
+            >
+
+            <div class="add-item-actions">
+                <button class="primary-button" type="submit">
+                    + Aggiungi
+                </button>
+            </div>
+        </form>
+
+        <div class="list-group-title">
+            <span>DA ACQUISTARE</span>
+            <span>${pendingItems.length}</span>
+        </div>
+
+        ${pendingHTML}
+
+        <div class="list-group-title">
+            <span>NEL CARRELLO</span>
+            <span>${purchasedItems.length}</span>
+        </div>
+
+        ${purchasedHTML}
+
+        ${
+            purchasedItems.length
+                ? `
+                    <div style="text-align:right; margin-top:12px;">
+                        <button
+                            class="danger-button"
+                            onclick="clearPurchasedItems('${category.id}')"
+                        >
+                            Svuota carrello
+                        </button>
+                    </div>
+                `
+                : ""
+        }
+
+        <div style="margin-top:25px;">
+            <button
+                class="secondary-button"
+                onclick="completeShoppingSession('${category.id}')"
+            >
+                Completa e archivia questa lista
+            </button>
+        </div>
+    `;
+}
+
+function handleAddItem(event) {
+    event.preventDefault();
+
+    const nameInput = document.getElementById("newItemName");
+    const noteInput = document.getElementById("newItemNote");
+
+    addItem(
+        selectedCategoryId,
+        nameInput.value,
+        noteInput.value
+    );
+}
+
+
+/* ---------------------------------------------------------
+   11. ARCHIVIO
+--------------------------------------------------------- */
+
+function renderArchive() {
+    if (appData.archive.length === 0) {
+        return `
+            <div class="section-heading">
+                <div>
+                    <h2>Archivio</h2>
+                    <p>Le tue spese completate.</p>
+                </div>
+            </div>
+
+            ${renderEmptyState(
+                "Ancora nessuna spesa archiviata",
+                "Quando completerai una lista, la ritroverai qui."
+            )}
+        `;
+    }
+
+    const archiveHTML = appData.archive.map(entry => {
+        const purchasedCount = entry.items.filter(item => {
+            return item.purchased;
+        }).length;
+
+        return `
+            <div class="archive-card">
+                <h3>
+                    ${escapeHTML(entry.categoryIcon)}
+                    ${escapeHTML(entry.categoryName)}
+                </h3>
+
+                <p>
+                    ${formatDate(entry.completedAt)}
+                    · ${entry.items.length} prodotti
+                    · ${purchasedCount} acquistati
+                </p>
+
+                <button
+                    class="secondary-button"
+                    onclick="restoreArchiveEntry('${entry.id}')"
+                >
+                    Ripristina lista
+                </button>
+            </div>
+        `;
+    }).join("");
+
+    return `
+        <div class="section-heading">
+            <div>
+                <h2>Archivio</h2>
+                <p>Le tue spese completate.</p>
+            </div>
+        </div>
+
+        ${archiveHTML}
+    `;
+}
+
+
+/* ---------------------------------------------------------
+   12. GRUPPO
+--------------------------------------------------------- */
+
+function renderGroup() {
+    return `
+        <div class="section-heading">
+            <div>
+                <h2>Il tuo gruppo</h2>
+                <p>Una spesa organizzata insieme.</p>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <h3>Shopping List condivisa</h3>
+
+            <p>
+                Questa sezione sarà dedicata alla gestione
+                degli utenti e delle liste condivise.
+                Potrai invitare altre persone e lavorare
+                sulle stesse liste in tempo reale.
+            </p>
+        </div>
+
+        <div class="info-card">
+            <h3>Sincronizzazione</h3>
+
+            <p>
+                Al momento i dati vengono salvati
+                esclusivamente su questo dispositivo.
+                La connessione a Firebase verrà aggiunta
+                nella fase successiva.
+            </p>
+        </div>
+    `;
+}
+
+
+/* ---------------------------------------------------------
+   13. AGGIUNTA CATEGORIA
+--------------------------------------------------------- */
+
+function showAddCategoryModal() {
+    const modalContainer = document.getElementById("modalContainer");
+
+    modalContainer.innerHTML = `
+        <div class="modal-overlay" onclick="closeModal(event)">
+            <div class="modal-card" onclick="event.stopPropagation()">
+
+                <h2>Nuova categoria</h2>
+
+                <p>
+                    Crea una nuova sezione per organizzare
+                    i tuoi acquisti.
+                </p>
+
+                <form onsubmit="handleAddCategory(event)">
+
+                    <input
+                        type="text"
+                        id="categoryName"
+                        placeholder="Nome categoria"
+                        maxlength="30"
+                        required
+                    >
+
+                    <div style="margin-top:12px;">
+                        <label for="categoryIcon" style="font-size:12px;">
+                            Icona
+                        </label>
+
+                        <input
+                            type="text"
+                            id="categoryIcon"
+                            value="🛍️"
+                            maxlength="8"
+                        >
+                    </div>
+
+                    <div style="margin-top:12px;">
+                        <label for="categoryColor" style="font-size:12px;">
+                            Colore
+                        </label>
+
+                        <select
+                            id="categoryColor"
+                            style="width:100%; padding:12px; margin-top:7px; border:1px solid var(--color-border); border-radius:10px;"
+                        >
+                            <option value="yellow">Giallo</option>
+                            <option value="pink">Rosa</option>
+                            <option value="blue">Azzurro</option>
+                            <option value="green">Verde</option>
+                            <option value="purple">Lilla</option>
+                            <option value="orange">Pesca</option>
+                        </select>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button
+                            type="button"
+                            class="secondary-button"
+                            onclick="closeModal()"
+                        >
+                            Annulla
+                        </button>
+
+                        <button class="primary-button" type="submit">
+                            Crea categoria
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    `;
+}
+
+function handleAddCategory(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("categoryName").value.trim();
+    const icon = document.getElementById("categoryIcon").value.trim();
+    const color = document.getElementById("categoryColor").value;
+
+    if (!name) {
+        return;
+    }
+
+    const alreadyExists = appData.categories.some(category => {
+        return category.name.toLowerCase() === name.toLowerCase();
+    });
+
+    if (alreadyExists) {
+        alert("Esiste già una categoria con questo nome.");
+        return;
+    }
+
+    appData.categories.push({
+        id: createId(),
+        name: name,
+        icon: icon || "🛍️",
+        color: color
+    });
+
+    persistData();
+    closeModal();
+    renderApp();
+}
+
+
+/* ---------------------------------------------------------
+   14. MODAL
+--------------------------------------------------------- */
+
+function closeModal(event) {
+    if (event && event.target !== event.currentTarget) {
+        return;
+    }
+
+    document.getElementById("modalContainer").innerHTML = "";
+}
+
+
+/* ---------------------------------------------------------
+   15. RENDER PRINCIPALE
+--------------------------------------------------------- */
+
+function renderApp() {
+    const app = document.getElementById("app");
+
+    switch (Router.currentPage) {
+        case "home":
+            app.innerHTML = renderHome();
+            break;
+
+        case "lists":
+            app.innerHTML = renderLists();
+            break;
+
+        case "category":
+            app.innerHTML = renderCategory();
+            break;
+
+        case "archive":
+            app.innerHTML = renderArchive();
+            break;
+
+        case "group":
+            app.innerHTML = renderGroup();
+            break;
+
+        default:
+            Router.currentPage = "home";
+            app.innerHTML = renderHome();
+    }
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.page === Router.currentPage
+        );
+    });
+}
+
+
+/* ---------------------------------------------------------
+   16. EVENTI NAVIGAZIONE
+--------------------------------------------------------- */
+
+document.querySelectorAll(".nav-button").forEach(button => {
+    button.addEventListener("click", () => {
+        Router.navigate(button.dataset.page);
+    });
+});
+
+document.getElementById("groupButton").addEventListener("click", () => {
+    Router.navigate("group");
+});
+
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .catch(error => {
+                console.error(
+                    "Registrazione Service Worker non riuscita:",
+                    error
+                );
+            });
+    });
+}
+
+renderApp();
+
+
+
+/* ---------------------------------------------------------
+   17. AVVIO APPLICAZIONE
+--------------------------------------------------------- */
+
+renderApp();

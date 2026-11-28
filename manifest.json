@@ -1,0 +1,13 @@
+
+{
+    "name": "Shopping List",
+    "short_name": "Shopping List",
+    "description": "La tua lista della spesa, semplice e condivisa.",
+    "lang": "it",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f7f4ec",
+    "theme_color": "#f7f4ec"
+}

@@ -1,0 +1,48 @@
+
+:root {
+    /* Background */
+    --color-background: #f7f4ec;
+    --color-surface: #ffffff;
+    --color-surface-soft: #fbfaf6;
+
+    /* Text */
+    --color-text: #343831;
+    --color-text-light: #85877f;
+    --color-text-dark: #20251f;
+
+    /* Main */
+    --color-primary: #607c68;
+    --color-primary-dark: #48634f;
+    --color-primary-light: #e7eee5;
+
+    /* Post-it colors */
+    --color-yellow: #f7edc9;
+    --color-pink: #f4dfe0;
+    --color-blue: #dce9ef;
+    --color-green: #dfeadd;
+    --color-purple: #e9e1ef;
+    --color-orange: #f4e3d3;
+
+    /* Status */
+    --color-success: #66876a;
+    --color-danger: #c16f66;
+    --color-border: #e9e6dd;
+
+    /* Typography */
+    --font-main: "Ebrima", "Segoe UI", Arial, sans-serif;
+
+    /* Layout */
+    --header-height: 82px;
+    --nav-height: 76px;
+    --page-width: 760px;
+
+    /* Borders */
+    --radius-small: 10px;
+    --radius-medium: 16px;
+    --radius-large: 22px;
+    --radius-round: 50px;
+
+    /* Shadows */
+    --shadow-card: 0 5px 18px rgba(65, 60, 45, 0.06);
+    --shadow-modal: 0 15px 50px rgba(40, 40, 30, 0.16);
+}
