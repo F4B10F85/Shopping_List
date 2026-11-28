@@ -428,3 +428,55 @@
         align-items: center;
     }
 }
+
+
+/* =========================================================
+   SELETTORE ICONE CATEGORIE
+========================================================= */
+
+.icon-selector {
+    margin-top: 18px;
+}
+
+.icon-selector > label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.icon-group {
+    margin-bottom: 15px;
+}
+
+.icon-group p {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    margin-bottom: 8px;
+}
+
+.icon-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.icon-option {
+    min-height: 48px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: white;
+    font-size: 24px;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.icon-option:hover {
+    background: #f5f0e8;
+}
+
+.icon-option.selected {
+    background: #fce8c8;
+    border: 2px solid var(--color-primary);
+    transform: scale(1.04);
+}

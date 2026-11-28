@@ -23,15 +23,15 @@ const defaultCategories = [
         color: "blue"
     },
     {
-        id: "pescivendolo",
-        name: "Pescivendolo",
-        icon: "🐟",
+        id: "animali",
+        name: "Animali",
+        icon: "🐶​😺​",
         color: "pink"
     },
     {
         id: "farmacia",
         name: "Farmacia",
-        icon: "🌿",
+        icon: "💊",
         color: "green"
     },
     {
@@ -64,6 +64,29 @@ const initialData = {
 --------------------------------------------------------- */
 
 let appData = loadData() || structuredClone(initialData);
+
+/**
+ * Aggiorna le categorie predefinite mantenendo
+ * tutte le categorie personalizzate dell'utente.
+ */
+function synchronizeDefaultCategories() {
+
+    const customCategories = appData.categories.filter(category => {
+        return !defaultCategories.some(defaultCategory => {
+            return defaultCategory.id === category.id;
+        });
+    });
+
+    appData.categories = [
+        ...structuredClone(defaultCategories),
+        ...customCategories
+    ];
+
+    persistData();
+}
+
+// Sincronizzazione iniziale
+synchronizeDefaultCategories();
 
 let selectedCategoryId = null;
 
@@ -709,8 +732,36 @@ function renderGroup() {
    13. AGGIUNTA CATEGORIA
 --------------------------------------------------------- */
 
+
 function showAddCategoryModal() {
     const modalContainer = document.getElementById("modalContainer");
+
+    const iconGroups = [
+        {
+            name: "Spesa e alimentari",
+            icons: ["🛒", "🛍️", "🍎", "🥖", "🥩", "🥛", "🧀", "🥕"]
+        },
+        {
+            name: "Animali",
+            icons: ["🐶", "🐱", "🐾", "🐰", "🐹", "🐦", "🐠", "🦴"]
+        },
+        {
+            name: "Casa",
+            icons: ["🏡", "🏠", "🛋️", "🪑", "🧹", "🧽", "🪴", "🔑"]
+        },
+        {
+            name: "Tecnologia",
+            icons: ["🔌", "💻", "📱", "🎧", "📷", "⌚", "🔋", "🖥️"]
+        },
+        {
+            name: "Salute",
+            icons: ["💊", "🩺", "🧴", "🩹", "🦷", "👓", "❤️", "🧼"]
+        },
+        {
+            name: "Altro",
+            icons: ["🎁", "✦", "⭐", "📦", "🚗", "✈️", "🎨", "⚽"]
+        }
+    ];
 
     modalContainer.innerHTML = `
         <div class="modal-overlay" onclick="closeModal(event)">
@@ -733,28 +784,43 @@ function showAddCategoryModal() {
                         required
                     >
 
-                    <div style="margin-top:12px;">
-                        <label for="categoryIcon" style="font-size:12px;">
-                            Icona
-                        </label>
+                    <div class="icon-selector">
+                        <label>Seleziona un'icona</label>
+
+                        <div id="categoryIconGroups">
+                            ${iconGroups.map(group => `
+                                <div class="icon-group">
+                                    <p>${group.name}</p>
+
+                                    <div class="icon-grid">
+                                        ${group.icons.map(icon => `
+                                            <button
+                                                type="button"
+                                                class="icon-option"
+                                                data-icon="${icon}"
+                                                onclick="selectCategoryIcon('${icon}')"
+                                            >
+                                                ${icon}
+                                            </button>
+                                        `).join("")}
+                                    </div>
+                                </div>
+                            `).join("")}
+                        </div>
 
                         <input
-                            type="text"
+                            type="hidden"
                             id="categoryIcon"
                             value="🛍️"
-                            maxlength="8"
                         >
                     </div>
 
                     <div style="margin-top:12px;">
-                        <label for="categoryColor" style="font-size:12px;">
+                        <label for="categoryColor">
                             Colore
                         </label>
 
-                        <select
-                            id="categoryColor"
-                            style="width:100%; padding:12px; margin-top:7px; border:1px solid var(--color-border); border-radius:10px;"
-                        >
+                        <select id="categoryColor">
                             <option value="yellow">Giallo</option>
                             <option value="pink">Rosa</option>
                             <option value="blue">Azzurro</option>
@@ -765,6 +831,7 @@ function showAddCategoryModal() {
                     </div>
 
                     <div class="modal-actions">
+
                         <button
                             type="button"
                             class="secondary-button"
@@ -776,13 +843,36 @@ function showAddCategoryModal() {
                         <button class="primary-button" type="submit">
                             Crea categoria
                         </button>
+
                     </div>
 
                 </form>
             </div>
         </div>
     `;
+
+    // Seleziona inizialmente il sacchetto.
+    selectCategoryIcon("🛍️");
 }
+
+
+/**
+ * Imposta l'icona scelta dall'utente.
+ */
+function selectCategoryIcon(icon) {
+
+    document.getElementById("categoryIcon").value = icon;
+
+    document.querySelectorAll(".icon-option").forEach(button => {
+
+        button.classList.toggle(
+            "selected",
+            button.dataset.icon === icon
+        );
+
+    });
+}
+
 
 function handleAddCategory(event) {
     event.preventDefault();
