@@ -618,10 +618,11 @@
 
 /* Icona utilizzata come maniglia */
 .category-drag-handle {
-    cursor: grab;
     touch-action: none;
+    cursor: grab;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 /* Categoria durante il trascinamento */
@@ -645,3 +646,4 @@
 .category-card.is-dragging .category-drag-handle {
     cursor: grabbing;
 }
+

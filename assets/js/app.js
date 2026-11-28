@@ -488,11 +488,16 @@ function renderHome() {
    TRASCINAMENTO CATEGORIE HOME
 --------------------------------------------------------- */
 
+
+/* ---------------------------------------------------------
+   TRASCINAMENTO CATEGORIE HOME
+--------------------------------------------------------- */
+
 let categoryDragState = null;
 let suppressCategoryClick = false;
 
 
-// Gestisce il normale clic sulla categoria.
+// Gestione del clic sulla categoria.
 function handleHomeCategoryClick(categoryId) {
 
     if (suppressCategoryClick) {
@@ -504,29 +509,28 @@ function handleHomeCategoryClick(categoryId) {
 }
 
 
-// Attiva il sistema di trascinamento.
+// Attiva il trascinamento.
 function initHomeCategoryDrag() {
 
     const grid = document.querySelector(".category-grid-home");
 
-    if (!grid) {
-        return;
-    }
+    if (!grid) return;
 
-    // Inizio trascinamento.
+
+    // INIZIO GESTO
     grid.addEventListener("pointerdown", event => {
 
         const handle = event.target.closest(".category-drag-handle");
 
-        if (!handle) {
-            return;
-        }
+        if (!handle) return;
 
         const card = handle.closest(".category-card");
 
-        if (!card) {
-            return;
-        }
+        if (!card) return;
+
+        // Evita il clic automatico del browser.
+        event.preventDefault();
+        event.stopPropagation();
 
         categoryDragState = {
             card: card,
@@ -536,20 +540,17 @@ function initHomeCategoryDrag() {
             moved: false
         };
 
-        handle.setPointerCapture(event.pointerId);
+        card.setPointerCapture(event.pointerId);
+
     });
 
 
-    // Movimento della categoria.
+    // MOVIMENTO
     grid.addEventListener("pointermove", event => {
 
-        if (!categoryDragState) {
-            return;
-        }
+        if (!categoryDragState) return;
 
-        if (event.pointerId !== categoryDragState.pointerId) {
-            return;
-        }
+        if (event.pointerId !== categoryDragState.pointerId) return;
 
         const state = categoryDragState;
 
@@ -558,11 +559,9 @@ function initHomeCategoryDrag() {
             event.clientY - state.startY
         );
 
-        // Evita di attivare il trascinamento
-        // per piccoli movimenti involontari.
-        if (!state.moved && distance < 8) {
-            return;
-        }
+        // Soglia minima per distinguere il movimento
+        // da un semplice tocco.
+        if (!state.moved && distance < 8) return;
 
         state.moved = true;
 
@@ -573,21 +572,12 @@ function initHomeCategoryDrag() {
             event.clientY
         )?.closest(".category-card");
 
-        if (!target || target === state.card) {
-            return;
-        }
+        if (!target || target === state.card) return;
 
         const rect = target.getBoundingClientRect();
 
-        // Determina se inserire prima o dopo
-        // la categoria su cui stiamo passando.
         const insertAfter =
-            event.clientY > rect.top + rect.height / 2 ||
-            (
-                event.clientY >= rect.top &&
-                event.clientY <= rect.bottom &&
-                event.clientX > rect.left + rect.width / 2
-            );
+            event.clientY > rect.top + rect.height / 2;
 
         if (insertAfter) {
             grid.insertBefore(state.card, target.nextSibling);
@@ -598,16 +588,12 @@ function initHomeCategoryDrag() {
     });
 
 
-    // Fine trascinamento.
-    function finishCategoryDrag(event) {
+    // FINE GESTO
+    function finishDrag(event) {
 
-        if (!categoryDragState) {
-            return;
-        }
+        if (!categoryDragState) return;
 
-        if (event.pointerId !== categoryDragState.pointerId) {
-            return;
-        }
+        if (event.pointerId !== categoryDragState.pointerId) return;
 
         const state = categoryDragState;
 
@@ -615,14 +601,29 @@ function initHomeCategoryDrag() {
 
         state.card.classList.remove("is-dragging");
 
+        // Impedisce al browser di aprire la categoria
+        // dopo il rilascio del dito.
+        suppressCategoryClick = true;
+
+        setTimeout(() => {
+            suppressCategoryClick = false;
+        }, 600);
+
+
+        // Se non è stato trascinato, apre la categoria.
         if (!state.moved) {
+
+            openCategory(state.card.dataset.categoryId);
+
             return;
         }
 
-        // Recupera il nuovo ordine direttamente dalla Home.
+
+        // Recupera il nuovo ordine delle categorie.
         const orderedIds = [
             ...grid.querySelectorAll(".category-card")
         ].map(card => card.dataset.categoryId);
+
 
         appData.categories = orderedIds.map((id, index) => {
 
@@ -634,26 +635,25 @@ function initHomeCategoryDrag() {
                 ...category,
                 order: index
             };
-        });
 
+        }).filter(Boolean);
+
+
+        // Salva il nuovo ordine.
         persistData();
 
-        // Impedisce che il rilascio venga interpretato
-        // come un normale clic sulla categoria.
-        suppressCategoryClick = true;
-
-        setTimeout(() => {
-            suppressCategoryClick = false;
-        }, 500);
-
+        // Aggiorna la Home.
         renderApp();
+
     }
 
 
-    grid.addEventListener("pointerup", finishCategoryDrag);
-    grid.addEventListener("pointercancel", finishCategoryDrag);
+    grid.addEventListener("pointerup", finishDrag);
+
+    grid.addEventListener("pointercancel", finishDrag);
 
 }
+
 
 
 
