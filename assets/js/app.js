@@ -665,53 +665,276 @@ function initHomeCategoryDrag() {
    9. LISTE
 --------------------------------------------------------- */
 
+
+let allListsFilter = "all";
+
+
 function renderLists() {
-    const categoryCards = appData.categories.map(category => {
-        const pendingItems = getPendingItems(category.id).length;
-        const purchasedItems = getPurchasedItems(category.id).length;
 
-        return `
-            <button
-                class="category-card category-${escapeHTML(category.color)}"
-                onclick="openCategory('${category.id}')"
-            >
-                <span class="category-count">
-                    ${pendingItems}
-                </span>
+    const pendingRows = [];
+    const purchasedRows = [];
 
-                <span class="category-emoji">
-                    ${escapeHTML(category.icon)}
-                </span>
+    appData.categories.forEach(category => {
 
-                <h3>${escapeHTML(category.name)}</h3>
+        const pendingItems = getPendingItems(category.id);
+        const purchasedItems = getPurchasedItems(category.id);
 
-                <p>
-                    ${pendingItems} da acquistare
-                    · ${purchasedItems} nel carrello
-                </p>
-            </button>
-        `;
-    }).join("");
+        pendingItems.forEach(item => {
+            pendingRows.push(
+                renderAllListItem(item, category, "pending")
+            );
+        });
+
+        purchasedItems.forEach(item => {
+            purchasedRows.push(
+                renderAllListItem(item, category, "purchased")
+            );
+        });
+
+    });
+
+    const pendingCount = appData.categories.reduce((total, category) => {
+        return total + getPendingItems(category.id).length;
+    }, 0);
+
+    const purchasedCount = appData.categories.reduce((total, category) => {
+        return total + getPurchasedItems(category.id).length;
+    }, 0);
 
     return `
         <div class="section-heading">
             <div>
-                <h2>Tutte le liste</h2>
-                <p>Le tue categorie di acquisto.</p>
+                <h2>Tutti i prodotti</h2>
+                <p>
+                    ${pendingCount} da acquistare
+                    · ${purchasedCount} nel carrello
+                </p>
+            </div>
+        </div>
+
+        <div class="all-lists-toolbar">
+
+            <input
+                type="search"
+                id="allListsSearch"
+                placeholder="Cerca un prodotto..."
+                oninput="applyAllListsFilters()"
+            >
+
+            <div class="all-lists-filters">
+
+                <button
+                    class="${allListsFilter === "all" ? "active" : ""}"
+                    onclick="setAllListsFilter('all')"
+                >
+                    Tutti
+                </button>
+
+                <button
+                    class="${allListsFilter === "pending" ? "active" : ""}"
+                    onclick="setAllListsFilter('pending')"
+                >
+                    Da acquistare
+                </button>
+
+                <button
+                    class="${allListsFilter === "purchased" ? "active" : ""}"
+                    onclick="setAllListsFilter('purchased')"
+                >
+                    Nel carrello
+                </button>
+
             </div>
 
-            <button
-                class="text-button"
-                onclick="showAddCategoryModal()"
-            >
-                + Categoria
-            </button>
         </div>
 
-        <div class="category-grid">
-            ${categoryCards}
+        ${
+            pendingRows.length
+                ? `
+                    <div class="list-group-title" data-list-section="pending">
+                        <span>DA ACQUISTARE</span>
+                        <span>${pendingCount}</span>
+                    </div>
+
+                    <div data-list-section-content="pending">
+                        ${pendingRows.join("")}
+                    </div>
+                `
+                : ""
+        }
+
+        ${
+            purchasedRows.length
+                ? `
+                    <div class="list-group-title" data-list-section="purchased">
+                        <span>NEL CARRELLO</span>
+                        <span>${purchasedCount}</span>
+                    </div>
+
+                    <div data-list-section-content="purchased">
+                        ${purchasedRows.join("")}
+                    </div>
+                `
+                : ""
+        }
+
+        <div id="allListsNoResults" style="display:none;">
+            ${renderEmptyState(
+                "Nessun prodotto trovato",
+                "Prova a modificare la ricerca o il filtro."
+            )}
+        </div>
+
+        ${
+            pendingCount + purchasedCount === 0
+                ? renderEmptyState(
+                    "La tua lista è vuota",
+                    "Aggiungi prodotti dalle categorie della Home."
+                )
+                : ""
+        }
+    `;
+}
+
+
+// Crea una riga prodotto con indicazione della categoria.
+function renderAllListItem(item, category, status) {
+
+    const searchText = [
+        item.name,
+        category.name,
+        item.quantityNote || ""
+    ].join(" ").toLowerCase();
+
+    return `
+        <div
+            class="all-list-item"
+            data-list-status="${status}"
+            data-search-text="${escapeHTML(searchText)}"
+        >
+
+            <div class="all-list-category">
+                ${escapeHTML(category.icon)}
+                ${escapeHTML(category.name)}
+            </div>
+
+            ${renderItem(item)}
+
         </div>
     `;
+}
+
+
+// Cambia il filtro selezionato.
+function setAllListsFilter(filter) {
+
+    allListsFilter = filter;
+
+    const buttons = document.querySelectorAll(
+        ".all-lists-filters button"
+    );
+
+    buttons.forEach(button => {
+        button.classList.remove("active");
+    });
+
+    const activeButton = [...buttons].find(button => {
+        return button.getAttribute("onclick") ===
+            `setAllListsFilter('${filter}')`;
+    });
+
+    if (activeButton) {
+        activeButton.classList.add("active");
+    }
+
+    applyAllListsFilters();
+}
+
+
+// Applica ricerca e filtri.
+function applyAllListsFilters() {
+
+    const searchInput = document.getElementById("allListsSearch");
+
+    if (!searchInput) return;
+
+    const search = searchInput.value.trim().toLowerCase();
+
+    const rows = document.querySelectorAll(".all-list-item");
+
+    let visiblePending = 0;
+    let visiblePurchased = 0;
+
+    rows.forEach(row => {
+
+        const status = row.dataset.listStatus;
+        const text = row.dataset.searchText || "";
+
+        const matchesSearch = text.includes(search);
+
+        const matchesFilter =
+            allListsFilter === "all" ||
+            allListsFilter === status;
+
+        const visible = matchesSearch && matchesFilter;
+
+        row.style.display = visible ? "" : "none";
+
+        if (visible && status === "pending") {
+            visiblePending++;
+        }
+
+        if (visible && status === "purchased") {
+            visiblePurchased++;
+        }
+
+    });
+
+    const pendingSection = document.querySelector(
+        '[data-list-section="pending"]'
+    );
+
+    const pendingContent = document.querySelector(
+        '[data-list-section-content="pending"]'
+    );
+
+    const purchasedSection = document.querySelector(
+        '[data-list-section="purchased"]'
+    );
+
+    const purchasedContent = document.querySelector(
+        '[data-list-section-content="purchased"]'
+    );
+
+    if (pendingSection) {
+        pendingSection.style.display =
+            visiblePending ? "" : "none";
+    }
+
+    if (pendingContent) {
+        pendingContent.style.display =
+            visiblePending ? "" : "none";
+    }
+
+    if (purchasedSection) {
+        purchasedSection.style.display =
+            visiblePurchased ? "" : "none";
+    }
+
+    if (purchasedContent) {
+        purchasedContent.style.display =
+            visiblePurchased ? "" : "none";
+    }
+
+    const noResults = document.getElementById("allListsNoResults");
+
+    if (noResults) {
+        noResults.style.display =
+            visiblePending + visiblePurchased === 0 &&
+            rows.length > 0
+                ? ""
+                : "none";
+    }
 }
 
 
@@ -755,8 +978,8 @@ function renderCategory() {
         );
 
     return `
-        <button class="back-button" onclick="Router.navigate('lists')">
-            ← Torna alle liste
+        <button class="back-button" onclick="Router.navigate('home')">
+            ← Torna alla Home
         </button>
 
         <h2 class="list-title">
