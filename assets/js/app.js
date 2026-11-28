@@ -420,9 +420,11 @@ function renderEmptyState(title, description) {
 --------------------------------------------------------- */
 
 function renderHome() {
+
     const pendingCount = getTotalPendingItems();
 
     const categoryCards = appData.categories.map(category => {
+
         const pendingItems = getPendingItems(category.id).length;
 
         return `
@@ -431,14 +433,23 @@ function renderHome() {
                 data-category-id="${escapeHTML(category.id)}"
                 onclick="handleHomeCategoryClick('${category.id}')"
             >
+
                 <div class="category-card-footer">
+
                     <span class="category-count">
                         ${pendingItems}
                     </span>
 
-                    <span class="category-drag-indicator" aria-hidden="true">
-                        ⠿
-                    </span>
+                    ${
+                        categoryManagementMode
+                            ? `
+                                <span class="category-drag-indicator" aria-hidden="true">
+                                    ⠿
+                                </span>
+                            `
+                            : ""
+                    }
+
                 </div>
 
                 <span class="category-emoji category-drag-handle">
@@ -454,12 +465,29 @@ function renderHome() {
                             : `${pendingItems} prodotti da acquistare`
                     }
                 </p>
+
+                ${
+                    categoryManagementMode
+                        ? `
+                            <span
+                                class="category-delete-button"
+                                onclick="handleCategoryDeleteClick(event, '${category.id}')"
+                            >
+                                × Elimina categoria
+                            </span>
+                        `
+                        : ""
+                }
+
             </button>
         `;
+
     }).join("");
+
 
     return `
         <section class="welcome-card">
+
             <p>BENTORNATO</p>
 
             <h2>Organizziamo la spesa.</h2>
@@ -467,20 +495,34 @@ function renderHome() {
             <p class="welcome-summary">
                 Hai ${pendingCount} prodotti ancora da acquistare.
             </p>
+
         </section>
 
-        <div class="section-heading">
+        <div class="section-heading home-categories-heading">
+
             <div>
                 <h2>Le tue categorie</h2>
                 <p>Scegli dove aggiungere i prodotti.</p>
             </div>
 
-            <button
-                class="text-button"
-                onclick="showAddCategoryModal()"
-            >
-                + Categoria
-            </button>
+            <div class="category-management-actions">
+
+                <button
+                    class="text-button"
+                    onclick="showAddCategoryModal()"
+                >
+                    + Categoria
+                </button>
+
+                <button
+                    class="manage-categories-button ${categoryManagementMode ? "active" : ""}"
+                    onclick="toggleCategoryManagement()"
+                >
+                    ${categoryManagementMode ? "Fine" : "Gestisci"}
+                </button>
+
+            </div>
+
         </div>
 
         <div class="category-grid category-grid-home">
@@ -506,6 +548,10 @@ let suppressCategoryClick = false;
 // Gestione del clic sulla categoria.
 function handleHomeCategoryClick(categoryId) {
 
+    if (categoryManagementMode) {
+        return;
+    }
+
     if (suppressCategoryClick) {
         suppressCategoryClick = false;
         return;
@@ -525,6 +571,8 @@ function initHomeCategoryDrag() {
 
     // INIZIO GESTO
     grid.addEventListener("pointerdown", event => {
+
+        if (!categoryManagementMode) return;
 
         const handle = event.target.closest(".category-drag-indicator");
 
@@ -616,8 +664,8 @@ function initHomeCategoryDrag() {
         }, 600);
 
 
-        // Se non è stato trascinato, apre la categoria.
-        if (!state.moved) { 
+        // Se non è stato trascinato, non esegue nessuna azione.
+        if (!state.moved) {
             return;
         }
 
@@ -667,6 +715,9 @@ function initHomeCategoryDrag() {
 
 
 let allListsFilter = "all";
+
+// Modalità gestione categorie Home.
+let categoryManagementMode = false;
 
 
 function renderLists() {
@@ -1523,3 +1574,71 @@ renderApp();
 --------------------------------------------------------- */
 
 renderApp();
+
+/* ---------------------------------------------------------
+   MODALITÀ GESTIONE CATEGORIE
+--------------------------------------------------------- */
+
+function toggleCategoryManagement() {
+
+    categoryManagementMode = !categoryManagementMode;
+
+    renderApp();
+
+}
+
+/* ---------------------------------------------------------
+   CLIC SU ELIMINA CATEGORIA
+--------------------------------------------------------- */
+
+/* ---------------------------------------------------------
+   ELIMINAZIONE CATEGORIA
+--------------------------------------------------------- */
+
+function handleCategoryDeleteClick(event, categoryId) {
+
+    // Evita di aprire la categoria cliccando su Elimina.
+    event.stopPropagation();
+
+    const category = getCategory(categoryId);
+
+    if (!category) return;
+
+
+    // Recupera tutti i prodotti della categoria.
+    const categoryItems = getCategoryItems(categoryId);
+
+
+    // Impedisce l'eliminazione se ci sono prodotti.
+    if (categoryItems.length > 0) {
+
+        alert(
+            `Non puoi eliminare la categoria "${category.name}" perché contiene ${categoryItems.length} prodotti.\n\nPrima devi spostare o eliminare tutti i prodotti.`
+        );
+
+        return;
+    }
+
+
+    // Richiede conferma prima dell'eliminazione.
+    const confirmed = window.confirm(
+        `Vuoi eliminare definitivamente la categoria "${category.name}"?`
+    );
+
+    if (!confirmed) return;
+
+
+    // Rimuove la categoria.
+    appData.categories = appData.categories.filter(item => {
+        return item.id !== categoryId;
+    });
+
+
+    // Salva le modifiche.
+    persistData();
+
+
+    // Aggiorna la Home.
+    renderApp();
+
+}
