@@ -676,7 +676,10 @@
 }
 
 .category-card-footer .category-drag-indicator {
-    position: static;
+    position: absolute;
+
+    right: 12px;
+    bottom: 10px;
 
     width: 44px;
     height: 44px;
@@ -686,6 +689,7 @@
     justify-content: center;
 
     transform: none;
+
     font-size: 23px;
     line-height: 1;
     color: rgba(0, 0, 0, 0.4);
