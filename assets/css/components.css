@@ -610,3 +610,38 @@
 .color-green  { background: #CDE5D2; }
 .color-purple { background: #DED2F0; }
 .color-orange { background: #F6D2B8; }
+
+
+/* =========================================================
+   TRASCINAMENTO CATEGORIE HOME
+========================================================= */
+
+/* Icona utilizzata come maniglia */
+.category-drag-handle {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Categoria durante il trascinamento */
+.category-card.is-dragging {
+    opacity: 0.65;
+    transform: scale(1.05) rotate(2deg);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+    z-index: 10;
+    cursor: grabbing;
+}
+
+/* Transizione delle categorie */
+.category-grid-home .category-card {
+    transition:
+        transform 0.18s ease,
+        opacity 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+/* Icona quando viene afferrata */
+.category-card.is-dragging .category-drag-handle {
+    cursor: grabbing;
+}

@@ -69,21 +69,64 @@ let appData = loadData() || structuredClone(initialData);
  * Aggiorna le categorie predefinite mantenendo
  * tutte le categorie personalizzate dell'utente.
  */
+
 function synchronizeDefaultCategories() {
 
-    const customCategories = appData.categories.filter(category => {
-        return !defaultCategories.some(defaultCategory => {
-            return defaultCategory.id === category.id;
-        });
-    });
+    const existingCategories = Array.isArray(appData.categories)
+        ? appData.categories
+        : [];
 
+    const existingById = new Map(
+        existingCategories.map(category => [category.id, category])
+    );
+
+    // Ricrea le categorie predefinite mantenendo
+    // l'ordine eventualmente già salvato.
+    const updatedDefaultCategories = defaultCategories.map(
+        (defaultCategory, index) => {
+
+            const existing = existingById.get(defaultCategory.id);
+
+            return {
+                ...structuredClone(defaultCategory),
+                order: Number.isFinite(existing?.order)
+                    ? existing.order
+                    : index
+            };
+        }
+    );
+
+    // Recupera tutte le categorie personalizzate.
+    const customCategories = existingCategories
+        .filter(category => {
+            return !defaultCategories.some(defaultCategory => {
+                return defaultCategory.id === category.id;
+            });
+        })
+        .map((category, index) => {
+
+            return {
+                ...category,
+                order: Number.isFinite(category.order)
+                    ? category.order
+                    : defaultCategories.length + index
+            };
+        });
+
+    // Unisce e ordina tutte le categorie.
     appData.categories = [
-        ...structuredClone(defaultCategories),
+        ...updatedDefaultCategories,
         ...customCategories
-    ];
+    ]
+        .sort((a, b) => a.order - b.order)
+        .map((category, index) => ({
+            ...category,
+            order: index
+        }));
 
     persistData();
 }
+
 
 // Sincronizzazione iniziale
 synchronizeDefaultCategories();
@@ -385,13 +428,14 @@ function renderHome() {
         return `
             <button
                 class="category-card category-${escapeHTML(category.color)}"
-                onclick="openCategory('${category.id}')"
+                data-category-id="${escapeHTML(category.id)}"
+                onclick="handleHomeCategoryClick('${category.id}')"
             >
                 <span class="category-count">
                     ${pendingItems}
                 </span>
 
-                <span class="category-emoji">
+                <span class="category-emoji category-drag-handle">
                     ${escapeHTML(category.icon)}
                 </span>
 
@@ -433,11 +477,185 @@ function renderHome() {
             </button>
         </div>
 
-        <div class="category-grid">
+        <div class="category-grid category-grid-home">
             ${categoryCards}
         </div>
     `;
 }
+
+
+/* ---------------------------------------------------------
+   TRASCINAMENTO CATEGORIE HOME
+--------------------------------------------------------- */
+
+let categoryDragState = null;
+let suppressCategoryClick = false;
+
+
+// Gestisce il normale clic sulla categoria.
+function handleHomeCategoryClick(categoryId) {
+
+    if (suppressCategoryClick) {
+        suppressCategoryClick = false;
+        return;
+    }
+
+    openCategory(categoryId);
+}
+
+
+// Attiva il sistema di trascinamento.
+function initHomeCategoryDrag() {
+
+    const grid = document.querySelector(".category-grid-home");
+
+    if (!grid) {
+        return;
+    }
+
+    // Inizio trascinamento.
+    grid.addEventListener("pointerdown", event => {
+
+        const handle = event.target.closest(".category-drag-handle");
+
+        if (!handle) {
+            return;
+        }
+
+        const card = handle.closest(".category-card");
+
+        if (!card) {
+            return;
+        }
+
+        categoryDragState = {
+            card: card,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            moved: false
+        };
+
+        handle.setPointerCapture(event.pointerId);
+    });
+
+
+    // Movimento della categoria.
+    grid.addEventListener("pointermove", event => {
+
+        if (!categoryDragState) {
+            return;
+        }
+
+        if (event.pointerId !== categoryDragState.pointerId) {
+            return;
+        }
+
+        const state = categoryDragState;
+
+        const distance = Math.hypot(
+            event.clientX - state.startX,
+            event.clientY - state.startY
+        );
+
+        // Evita di attivare il trascinamento
+        // per piccoli movimenti involontari.
+        if (!state.moved && distance < 8) {
+            return;
+        }
+
+        state.moved = true;
+
+        state.card.classList.add("is-dragging");
+
+        const target = document.elementFromPoint(
+            event.clientX,
+            event.clientY
+        )?.closest(".category-card");
+
+        if (!target || target === state.card) {
+            return;
+        }
+
+        const rect = target.getBoundingClientRect();
+
+        // Determina se inserire prima o dopo
+        // la categoria su cui stiamo passando.
+        const insertAfter =
+            event.clientY > rect.top + rect.height / 2 ||
+            (
+                event.clientY >= rect.top &&
+                event.clientY <= rect.bottom &&
+                event.clientX > rect.left + rect.width / 2
+            );
+
+        if (insertAfter) {
+            grid.insertBefore(state.card, target.nextSibling);
+        } else {
+            grid.insertBefore(state.card, target);
+        }
+
+    });
+
+
+    // Fine trascinamento.
+    function finishCategoryDrag(event) {
+
+        if (!categoryDragState) {
+            return;
+        }
+
+        if (event.pointerId !== categoryDragState.pointerId) {
+            return;
+        }
+
+        const state = categoryDragState;
+
+        categoryDragState = null;
+
+        state.card.classList.remove("is-dragging");
+
+        if (!state.moved) {
+            return;
+        }
+
+        // Recupera il nuovo ordine direttamente dalla Home.
+        const orderedIds = [
+            ...grid.querySelectorAll(".category-card")
+        ].map(card => card.dataset.categoryId);
+
+        appData.categories = orderedIds.map((id, index) => {
+
+            const category = appData.categories.find(item => {
+                return item.id === id;
+            });
+
+            return {
+                ...category,
+                order: index
+            };
+        });
+
+        persistData();
+
+        // Impedisce che il rilascio venga interpretato
+        // come un normale clic sulla categoria.
+        suppressCategoryClick = true;
+
+        setTimeout(() => {
+            suppressCategoryClick = false;
+        }, 500);
+
+        renderApp();
+    }
+
+
+    grid.addEventListener("pointerup", finishCategoryDrag);
+    grid.addEventListener("pointercancel", finishCategoryDrag);
+
+}
+
+
 
 
 /* ---------------------------------------------------------
@@ -952,7 +1170,8 @@ function handleAddCategory(event) {
         id: createId(),
         name: name,
         icon: icon || "🛍️",
-        color: color
+        color: color,
+        order: appData.categories.length
     });
 
     persistData();
@@ -1005,6 +1224,10 @@ function renderApp() {
         default:
             Router.currentPage = "home";
             app.innerHTML = renderHome();
+    }
+
+    if (Router.currentPage === "home") {
+        initHomeCategoryDrag();
     }
 
     document.querySelectorAll(".nav-button").forEach(button => {
