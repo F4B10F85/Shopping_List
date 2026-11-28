@@ -664,10 +664,11 @@
 .category-card-footer {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 8px;
+
     width: 100%;
-    margin-top: 8px;
+    margin-top: 14px;
 }
 
 .category-card-footer .category-count {
@@ -676,37 +677,30 @@
 }
 
 .category-card-footer .category-drag-indicator {
-    position: absolute;
-
-    left: 12px;
-    bottom: 10px;
-    right: auto;
-
-    width: auto;
-    height: auto;
+    position: static;
 
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
 
-    padding: 6px 9px;
+    height: 33px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    margin: 0;
 
     background: #e8e9e3;
     color: #656b5d;
 
     border: 1px solid #d5d9cd;
-    border-radius: 9px;
+    border-radius: 10px;
 
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0;
+    line-height: 1;
 
     cursor: grab;
     touch-action: none;
-    pointer-events: auto;
-
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -918,10 +912,16 @@
 ========================================================= */
 
 .category-delete-button {
-    display: block;
-    width: fit-content;
-    margin: 14px 0 0 auto;
-    padding: 8px 12px;
+    position: static;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 33px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    margin: 0;
 
     background: #f7e3df;
     color: #b94b40;
@@ -931,8 +931,68 @@
 
     font-size: 12px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1;
 
     cursor: pointer;
     user-select: none;
+    -webkit-user-select: none;
+}
+
+.category-management-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    margin-top: 14px;
+}
+
+.category-management-row .category-drag-indicator,
+.category-management-row .category-delete-button {
+    position: static;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 33px;
+    box-sizing: border-box;
+
+    padding: 0 12px;
+    margin: 0;
+
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.category-management-row .category-drag-indicator {
+    background: #e8e9e3;
+    color: #656b5d;
+
+    border: 1px solid #d5d9cd;
+
+    cursor: grab;
+    touch-action: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.category-management-row .category-delete-button {
+    background: #f7e3df;
+    color: #b94b40;
+
+    border: 1px solid #edc9c2;
+
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
 }

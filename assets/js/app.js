@@ -440,16 +440,6 @@ function renderHome() {
                         ${pendingItems}
                     </span>
 
-                    ${
-                        categoryManagementMode
-                            ? `
-                                <span class="category-drag-indicator" aria-hidden="true">
-                                    ⠿ Sposta
-                                </span>
-                            `
-                            : ""
-                    }
-
                 </div>
 
                 <span class="category-emoji category-drag-handle">
@@ -469,15 +459,27 @@ function renderHome() {
                 ${
                     categoryManagementMode
                         ? `
-                            <span
-                                class="category-delete-button"
-                                onclick="handleCategoryDeleteClick(event, '${category.id}')"
-                            >
-                                × Elimina
-                            </span>
+                            <div class="category-management-row">
+
+                                <span
+                                    class="category-drag-indicator"
+                                    aria-hidden="true"
+                                >
+                                    ⠿ Sposta
+                                </span>
+
+                                <span
+                                    class="category-delete-button"
+                                    onclick="handleCategoryDeleteClick(event, '${category.id}')"
+                                >
+                                    × Elimina
+                                </span>
+
+                            </div>
                         `
                         : ""
                 }
+
 
             </button>
         `;
