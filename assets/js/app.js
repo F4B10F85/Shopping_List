@@ -25,7 +25,7 @@ const defaultCategories = [
     {
         id: "animali",
         name: "Animali",
-        icon: "🐶​😺​",
+        icon: "🐶​​",
         color: "pink"
     },
     {
@@ -815,20 +815,55 @@ function showAddCategoryModal() {
                         >
                     </div>
 
-                    <div style="margin-top:12px;">
-                        <label for="categoryColor">
-                            Colore
-                        </label>
+                    
+                    <div class="category-color-selector">
 
-                        <select id="categoryColor">
-                            <option value="yellow">Giallo</option>
-                            <option value="pink">Rosa</option>
-                            <option value="blue">Azzurro</option>
-                            <option value="green">Verde</option>
-                            <option value="purple">Lilla</option>
-                            <option value="orange">Pesca</option>
-                        </select>
+                        <label>Scegli il colore</label>
+
+                        <div class="color-options">
+
+                            <button type="button" class="color-option selected"
+                                data-color="yellow" onclick="selectCategoryColor('yellow')">
+                                <span class="color-swatch color-yellow"></span>
+                                <span>Giallo</span>
+                            </button>
+
+                            <button type="button" class="color-option"
+                                data-color="pink" onclick="selectCategoryColor('pink')">
+                                <span class="color-swatch color-pink"></span>
+                                <span>Rosa</span>
+                            </button>
+
+                            <button type="button" class="color-option"
+                                data-color="blue" onclick="selectCategoryColor('blue')">
+                                <span class="color-swatch color-blue"></span>
+                                <span>Azzurro</span>
+                            </button>
+
+                            <button type="button" class="color-option"
+                                data-color="green" onclick="selectCategoryColor('green')">
+                                <span class="color-swatch color-green"></span>
+                                <span>Verde</span>
+                            </button>
+
+                            <button type="button" class="color-option"
+                                data-color="purple" onclick="selectCategoryColor('purple')">
+                                <span class="color-swatch color-purple"></span>
+                                <span>Lilla</span>
+                            </button>
+
+                            <button type="button" class="color-option"
+                                data-color="orange" onclick="selectCategoryColor('orange')">
+                                <span class="color-swatch color-orange"></span>
+                                <span>Pesca</span>
+                            </button>
+
+                        </div>
+
+                        <input type="hidden" id="categoryColor" value="yellow">
+
                     </div>
+
 
                     <div class="modal-actions">
 
@@ -853,6 +888,25 @@ function showAddCategoryModal() {
 
     // Seleziona inizialmente il sacchetto.
     selectCategoryIcon("🛍️");
+}
+
+
+/**
+ * Seleziona il colore della nuova categoria.
+ */
+function selectCategoryColor(color) {
+
+    document.getElementById("categoryColor").value = color;
+
+    document.querySelectorAll(".color-option").forEach(button => {
+
+        button.classList.toggle(
+            "selected",
+            button.dataset.color === color
+        );
+
+    });
+
 }
 
 
