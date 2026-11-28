@@ -435,6 +435,10 @@ function renderHome() {
                     ${pendingItems}
                 </span>
 
+                <span class="category-drag-indicator" aria-hidden="true">
+                    ⠿
+                </span>
+
                 <span class="category-emoji category-drag-handle">
                     ${escapeHTML(category.icon)}
                 </span>
