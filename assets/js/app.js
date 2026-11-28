@@ -63,7 +63,9 @@ const initialData = {
    2. STATO APPLICAZIONE
 --------------------------------------------------------- */
 
-let appData = loadData() || structuredClone(initialData);
+let appData = structuredClone(initialData);
+let appInitialized = false;
+let currentUser = null;
 
 /**
  * Aggiorna le categorie predefinite mantenendo
@@ -128,8 +130,7 @@ function synchronizeDefaultCategories() {
 }
 
 
-// Sincronizzazione iniziale
-synchronizeDefaultCategories();
+
 
 let selectedCategoryId = null;
 
@@ -139,7 +140,7 @@ let selectedCategoryId = null;
 --------------------------------------------------------- */
 
 function persistData() {
-    saveData(appData);
+    saveGroupData();
 }
 
 
@@ -1191,38 +1192,158 @@ function renderArchive() {
    12. GRUPPO
 --------------------------------------------------------- */
 
+
 function renderGroup() {
+
+    const groupsHTML = userGroups.length
+        ? userGroups.map(group => `
+            <div class="info-card">
+
+                <h3>${escapeHTML(group.name)}</h3>
+
+                <p>
+                    ${group.role === "owner" ? "Amministratore" : "Membro"}
+                    ${group.id === activeGroupId ? " · Gruppo attivo" : ""}
+                </p>
+
+                ${group.id !== activeGroupId ? `
+                    <button
+                        class="secondary-button"
+                        onclick="switchActiveGroup('${group.id}')"
+                    >
+                        Apri gruppo
+                    </button>
+                ` : ""}
+
+                ${group.role !== "owner" ? `
+                    <button
+                        class="danger-button"
+                        onclick="handleLeaveGroup('${group.id}')"
+                    >
+                        Abbandona gruppo
+                    </button>
+                ` : ""}
+
+            </div>
+        `).join("")
+        : `
+            <div class="info-card">
+                <p>Non fai ancora parte di un gruppo.</p>
+            </div>
+        `;
+
     return `
         <div class="section-heading">
             <div>
-                <h2>Il tuo gruppo</h2>
-                <p>Una spesa organizzata insieme.</p>
+                <h2>I tuoi gruppi</h2>
+                <p>Organizza la spesa con le persone che scegli.</p>
             </div>
         </div>
 
+        ${activeGroupId ? `
+            <div class="info-card">
+
+                <h3>Gruppo attivo: ${escapeHTML(activeGroupName)}</h3>
+
+                <p>
+                    Condividi questo codice per invitare altre persone:
+                </p>
+
+                <div style="
+                    font-size:26px;
+                    font-weight:700;
+                    letter-spacing:4px;
+                    margin:18px 0;
+                ">
+                    ${escapeHTML(activeGroupInviteCode)}
+                </div>
+
+                <button
+                    class="primary-button"
+                    onclick="copyGroupInviteCode()"
+                >
+                    Copia codice invito
+                </button>
+
+            </div>
+        ` : ""}
+
         <div class="info-card">
-            <h3>Shopping List condivisa</h3>
+
+            <h3>Crea un nuovo gruppo</h3>
 
             <p>
-                Questa sezione sarà dedicata alla gestione
-                degli utenti e delle liste condivise.
-                Potrai invitare altre persone e lavorare
-                sulle stesse liste in tempo reale.
+                Crea uno spazio privato per la tua famiglia,
+                la seconda casa o qualsiasi altro gruppo.
             </p>
+
+            <form class="group-form" onsubmit="handleCreateGroup(event)">
+
+                <input
+                    type="text"
+                    id="newGroupName"
+                    placeholder="Nome del gruppo"
+                    maxlength="40"
+                    required
+                >
+
+                <button class="primary-button" type="submit">
+                    Crea gruppo
+                </button>
+
+            </form>
+
         </div>
 
         <div class="info-card">
-            <h3>Sincronizzazione</h3>
+
+            <h3>Entra in un gruppo</h3>
 
             <p>
-                Al momento i dati vengono salvati
-                esclusivamente su questo dispositivo.
-                La connessione a Firebase verrà aggiunta
-                nella fase successiva.
+                Inserisci il codice ricevuto da un altro membro.
             </p>
+
+            <form class="group-form" onsubmit="handleJoinGroup(event)">
+
+                <input
+                    type="text"
+                    id="joinGroupCode"
+                    placeholder="Codice invito"
+                    maxlength="8"
+                    style="text-transform:uppercase;"
+                    required
+                >
+
+                <button class="primary-button" type="submit">
+                    Entra nel gruppo
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="section-heading">
+            <div>
+                <h2>Gruppi disponibili</h2>
+                <p>I gruppi associati al tuo account.</p>
+            </div>
+        </div>
+
+        ${groupsHTML}
+
+        <div style="margin-top:25px;">
+
+            <button
+                class="danger-button"
+                onclick="handleLogout()"
+            >
+                Esci dall'account
+            </button>
+
         </div>
     `;
 }
+
 
 
 /* ---------------------------------------------------------
@@ -1473,6 +1594,260 @@ function closeModal(event) {
 
 
 /* ---------------------------------------------------------
+   AUTENTICAZIONE FIREBASE
+--------------------------------------------------------- */
+
+
+function renderAuthentication() {
+
+    document.getElementById("app").innerHTML = `
+
+        <section class="auth-container">
+
+            <div class="auth-card">
+
+                <div class="auth-logo">
+                    <div class="auth-icon">🛒</div>
+                    <h1>Shopping List</h1>
+                    <p>La tua spesa, sempre con te.</p>
+                </div>
+
+                <div class="auth-content">
+
+                    <h2>Bentornato!</h2>
+
+                    <p class="auth-description">
+                        Accedi al tuo account per continuare.
+                    </p>
+
+                    <form onsubmit="handleLogin(event)">
+
+                        <div class="auth-field">
+                            <label for="loginEmail">Indirizzo email</label>
+                            <input
+                                type="email"
+                                id="loginEmail"
+                                placeholder="nome@esempio.it"
+                                autocomplete="email"
+                                required
+                            >
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="loginPassword">Password</label>
+                            <input
+                                type="password"
+                                id="loginPassword"
+                                placeholder="Inserisci la password"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </div>
+
+                        <button class="auth-submit" type="submit">
+                            Accedi
+                        </button>
+
+                    </form>
+
+                    <p id="authMessage" class="auth-message"></p>
+
+                    <div class="auth-divider">
+                        <span>oppure</span>
+                    </div>
+
+                    <button
+                        class="auth-register"
+                        onclick="showRegistration()"
+                    >
+                        Crea un nuovo account
+                    </button>
+
+                    <button
+                        class="auth-forgot"
+                        onclick="handlePasswordReset()"
+                    >
+                        Password dimenticata?
+                    </button>
+
+                </div>
+
+            </div>
+
+            <p class="auth-footer">
+                Shopping List · La spesa condivisa, senza complicazioni.
+            </p>
+
+        </section>
+
+    `;
+
+}
+
+
+
+function showRegistration() {
+
+    document.getElementById("app").innerHTML = `
+
+        <section class="info-card">
+
+            <h2>Crea il tuo account</h2>
+
+            <form onsubmit="handleRegistration(event)">
+
+                <input
+                    type="email"
+                    id="registerEmail"
+                    placeholder="Indirizzo email"
+                    autocomplete="email"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="registerPassword"
+                    placeholder="Password (almeno 6 caratteri)"
+                    autocomplete="new-password"
+                    minlength="6"
+                    required
+                >
+
+                <button class="primary-button" type="submit">
+                    Registrati
+                </button>
+
+            </form>
+
+            <button
+                class="secondary-button"
+                onclick="renderAuthentication()"
+            >
+                Torna all'accesso
+            </button>
+
+            <p id="authMessage"></p>
+
+        </section>
+
+    `;
+
+}
+
+
+async function handleLogin(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+
+        await firebaseAuth.signInWithEmailAndPassword(
+            email,
+            password
+        );
+
+    } catch (error) {
+
+        document.getElementById("authMessage").textContent =
+            "Accesso non riuscito: " + error.message;
+
+    }
+
+}
+
+
+async function handleRegistration(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+
+    try {
+
+        await firebaseAuth.createUserWithEmailAndPassword(
+            email,
+            password
+        );
+
+    } catch (error) {
+
+        document.getElementById("authMessage").textContent =
+            "Registrazione non riuscita: " + error.message;
+
+    }
+
+}
+
+
+async function handlePasswordReset() {
+
+    const email = document.getElementById("loginEmail")?.value.trim();
+
+    if (!email) {
+
+        alert("Inserisci prima il tuo indirizzo email.");
+
+        return;
+
+    }
+
+    try {
+
+        await firebaseAuth.sendPasswordResetEmail(email);
+
+        alert("Ti abbiamo inviato un'email per reimpostare la password.");
+
+    } catch (error) {
+
+        alert("Impossibile inviare l'email: " + error.message);
+
+    }
+
+}
+
+
+async function handleLogout() {
+
+    await firebaseAuth.signOut();
+
+}
+
+
+/* ---------------------------------------------------------
+   CONTROLLO SESSIONE FIREBASE
+--------------------------------------------------------- */
+
+firebaseAuth.onAuthStateChanged(async user => {
+
+    appInitialized = false;
+
+    if (activeGroupUnsubscribe) {
+        activeGroupUnsubscribe();
+        activeGroupUnsubscribe = null;
+    }
+
+    if (!user) {
+
+        currentUser = null;
+        activeGroupId = null;
+        userGroups = [];
+
+        renderAuthentication();
+
+        return;
+
+    }
+
+    await initializeUserWorkspace(user);
+
+});
+
+
+/* ---------------------------------------------------------
    15. RENDER PRINCIPALE
 --------------------------------------------------------- */
 
@@ -1523,13 +1898,24 @@ function renderApp() {
 --------------------------------------------------------- */
 
 document.querySelectorAll(".nav-button").forEach(button => {
+
     button.addEventListener("click", () => {
+
+        if (!appInitialized) return;
+
         Router.navigate(button.dataset.page);
+
     });
+
 });
 
+
 document.getElementById("groupButton").addEventListener("click", () => {
+
+    if (!appInitialized) return;
+
     Router.navigate("group");
+
 });
 
 
@@ -1567,15 +1953,7 @@ if ("serviceWorker" in navigator) {
 }
 
 
-renderApp();
 
-
-
-/* ---------------------------------------------------------
-   17. AVVIO APPLICAZIONE
---------------------------------------------------------- */
-
-renderApp();
 
 /* ---------------------------------------------------------
    MODALITÀ GESTIONE CATEGORIE
