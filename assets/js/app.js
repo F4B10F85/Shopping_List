@@ -977,17 +977,39 @@ document.getElementById("groupButton").addEventListener("click", () => {
 });
 
 
+
+/* =========================================================
+   SERVICE WORKER E AGGIORNAMENTI
+========================================================= */
+
 if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js")
-            .catch(error => {
-                console.error(
-                    "Registrazione Service Worker non riuscita:",
-                    error
-                );
-            });
+
+    window.addEventListener("load", async () => {
+
+        try {
+
+            const registration = await navigator.serviceWorker.register(
+                "./service-worker.js"
+            );
+
+            // Controlla se sul server esiste una nuova versione.
+            await registration.update();
+
+            console.log("Service Worker attivo.");
+
+        } catch (error) {
+
+            console.error(
+                "Registrazione Service Worker non riuscita:",
+                error
+            );
+
+        }
+
     });
+
 }
+
 
 renderApp();
 
